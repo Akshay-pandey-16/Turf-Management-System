@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>Confirm Booking</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #f2f5f3;
+            color: #202923;
+            font-family: Arial, sans-serif;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 520px;
+            padding: 30px;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.12);
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            color: #176b3a;
+            text-align: center;
+        }
+
+        .subtitle {
+            margin: 0 0 24px;
+            color: #68736c;
+            text-align: center;
+        }
+
+        .detail {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 14px 0;
+            border-bottom: 1px solid #e7ebe8;
+        }
+
+        .label {
+            color: #68736c;
+            font-weight: bold;
+        }
+
+        .value {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .price {
+            margin-top: 18px;
+            padding: 18px;
+            border-radius: 10px;
+            background: #eaf6ef;
+        }
+
+        .price .value {
+            color: #176b3a;
+            font-size: 24px;
+        }
+
+        .notice {
+            margin-top: 18px;
+            padding: 13px;
+            border: 1px solid #eadb9a;
+            border-radius: 8px;
+            background: #fff8dc;
+            color: #66561d;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        button {
+            min-height: 48px;
+            flex: 1;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        #cancelButton {
+            color: #344039;
+            background: #e8ece9;
+        }
+
+        #paymentButton {
+            color: white;
+            background: #176b3a;
+        }
+
+        #message {
+            display: none;
+            margin-top: 18px;
+            padding: 13px;
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+
+        #message.success {
+            display: block;
+            color: #145d32;
+            background: #e8f7ee;
+        }
+
+        #message.error {
+            display: block;
+            color: #8b2525;
+            background: #fff0f0;
+        }
+
+        #countdown {
+            display: none;
+            margin-top: 16px;
+            padding: 12px;
+            text-align: center;
+            border-radius: 8px;
+            background: #fff3df;
+            color: #9a4517;
+            font-weight: bold;
+        }
+
+        @media (max-width: 500px) {
+            .card {
+                padding: 22px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<section class="card">
+
+    <h1>Confirm Booking</h1>
+
+    <p class="subtitle">
+        Review the selected slot before starting payment.
+    </p>
+
+    <div class="detail">
+        <span class="label">Turf ID</span>
+
+        <span
+            class="value"
+            th:text="${slot.turfId}">
+        </span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Slot ID</span>
+
+        <span
+            class="value"
+            th:text="${slot.slotId}">
+        </span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Date</span>
+
+        <span
+            class="value"
+            th:text="${slot.date}">
+        </span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Time</span>
+
+        <span class="value">
+            <span th:text="${slot.startTime}"></span>
+            -
+            <span th:text="${slot.endTime}"></span>
+        </span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Status</span>
+
+        <span
+            class="value"
+            th:text="${slot.status}">
+        </span>
+    </div>
+
+    <div class="detail price">
+        <span class="label">Price</span>
+
+        <span class="value">
+            ₹<span th:text="${slot.price}"></span>
+        </span>
+    </div>
+
+    <div class="notice">
+        The slot remains available until Make Payment is clicked.
+        The backend will verify the slot and price again before
+        creating the booking.
+    </div>
+
+    <div class="actions">
+
+        <button
+            id="cancelButton"
+            type="button">
+            Cancel
+        </button>
+
+        <button
+            id="paymentButton"
+            type="button">
+            Make Payment
+        </button>
+
+    </div>
+
+    <div id="message"></div>
+    <div id="countdown"></div>
+
+</section>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script th:inline="javascript">
+(() => {
+    "use strict";
+
+    const slotId = /*[[${slot.slotId}]]*/ 0;
+
+    const paymentButton =
+        document.getElementById("paymentButton");
+
+    const cancelButton =
+        document.getElementById("cancelButton");
+
+    const message =
+        document.getElementById("message");
+
+    const countdown =
+        document.getElementById("countdown");
+
+    paymentButton.addEventListener(
+        "click",
+        createBooking
+    );
+
+    cancelButton.addEventListener(
+        "click",
+        () => {
+            window.history.back();
+        }
+    );
+
+    async function createBooking() {
+        const token =
+            localStorage.getItem("jwtToken")
+            ?? localStorage.getItem("token");
+
+        if (!token) {
+            showError(
+                "JWT token was not found. Please log in first."
+            );
+            return;
+        }
+
+        const storageKey =
+            `booking-idempotency-${slotId}`;
+
+        let idempotencyKey =
+            sessionStorage.getItem(storageKey);
+
+        if (!idempotencyKey) {
+            idempotencyKey =
+                crypto.randomUUID();
+
+            sessionStorage.setItem(
+                storageKey,
+                idempotencyKey
+            );
+        }
+
+        paymentButton.disabled = true;
+        cancelButton.disabled = true;
+        paymentButton.textContent =
+            "Holding Slot...";
+
+        try {
+            const response = await fetch(
+                "/api/bookings",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Authorization":
+                            `Bearer ${token}`,
+
+                        "Content-Type":
+                            "application/json",
+
+                        "Idempotency-Key":
+                            idempotencyKey
+                    },
+
+                    body: JSON.stringify({
+                        slotId: slotId
+                    })
+                }
+            );
+
+            const body = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    body.message
+                    ?? "Booking could not be created."
+                );
+            }
+
+            if (!body.booking || !body.payment) {
+                throw new Error(
+                    "Razorpay checkout information was not returned."
+                );
+            }
+
+            showSuccess(
+                "Slot held successfully. Opening Razorpay payment..."
+            );
+
+            paymentButton.textContent =
+                "Payment Pending";
+
+            startCountdown(
+                body.booking.holdExpiresAt
+            );
+
+            openRazorpayCheckout(
+                body.booking,
+                body.payment
+            );
+
+            /*
+             * Payment Service integration will be added here.
+             *
+             * Later:
+             * openRazorpayCheckout(body.payment);
+             */
+
+        } catch (error) {
+            showError(error.message);
+
+            paymentButton.disabled = false;
+            cancelButton.disabled = false;
+            paymentButton.textContent =
+                "Make Payment";
+        }
+    }
+
+    
+    function openRazorpayCheckout(
+            booking,
+            payment) {
+
+        if (typeof Razorpay === "undefined") {
+            showError(
+                "Razorpay Checkout could not be loaded."
+            );
+
+            paymentButton.disabled = false;
+            paymentButton.textContent =
+                "Retry Payment";
+
+            return;
+        }
+
+        const options = {
+
+            key: payment.razorpayKeyId,
+
+            amount: payment.amountSubunits,
+
+            currency: payment.currency,
+
+            name:
+                payment.companyName
+                ?? "Turf Booking System",
+
+            description:
+                `Payment for booking ${booking.bookingId}`,
+
+            order_id:
+                payment.razorpayOrderId,
+
+            prefill: {
+                name:
+                    payment.customerName ?? "",
+
+                email:
+                    payment.customerEmail ?? "",
+
+                contact:
+                    payment.customerContact ?? ""
+            },
+
+            notes: {
+                bookingId:
+                    booking.bookingId,
+
+                paymentId:
+                    payment.paymentId
+            },
+
+            theme: {
+                color: "#176b3a"
+            },
+
+            
+            handler: async function (
+                    razorpayResponse) {
+
+                console.log(
+                    "Razorpay checkout response:",
+                    razorpayResponse
+                );
+
+                showSuccess(
+                    "Payment received. Verifying payment..."
+                );
+
+                paymentButton.disabled = true;
+                paymentButton.textContent =
+                    "Verifying Payment...";
+
+                try {
+                    const verification =
+                        await verifyPaymentOnServer(
+                            razorpayResponse
+                        );
+
+                    showSuccess(
+                        verification.message
+                    );
+
+                    await pollBookingStatus(
+                        booking.bookingId
+                    );
+
+                } catch (error) {
+                    console.error(
+                        "Payment verification error:",
+                        error
+                    );
+
+                    showError(
+                        error.message
+                        || "Payment verification failed."
+                    );
+
+                    paymentButton.disabled = false;
+                    paymentButton.textContent =
+                        "Verify Payment Again";
+                }
+            },
+
+            modal: {
+                ondismiss: function () {
+
+                    showError(
+                        "Payment window was closed. " +
+                        "You can retry before the hold expires."
+                    );
+
+                    paymentButton.disabled = false;
+
+                    paymentButton.textContent =
+                        "Retry Payment";
+                }
+            }
+        };
+
+        
+        async function verifyPaymentOnServer(
+                razorpayResponse) {
+
+            const token =
+                localStorage.getItem("jwtToken")
+                ?? localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error(
+                    "JWT token is missing."
+                );
+            }
+
+            const response = await fetch(
+                "/api/payments/verify",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Authorization":
+                            `Bearer ${token}`,
+
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        razorpayPaymentId:
+                            razorpayResponse
+                                .razorpay_payment_id,
+
+                        razorpayOrderId:
+                            razorpayResponse
+                                .razorpay_order_id,
+
+                        razorpaySignature:
+                            razorpayResponse
+                                .razorpay_signature
+                    })
+                }
+            );
+
+            let body = null;
+
+            try {
+                body = await response.json();
+            } catch {
+                body = null;
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    body?.message
+                    || "Backend payment verification failed."
+                );
+            }
+
+            return body;
+        }
+        
+        
+        
+        const checkout =
+            new Razorpay(options);
+
+        checkout.on(
+            "payment.failed",
+            function (response) {
+
+                const description =
+                    response.error
+                        ?.description;
+
+                showError(
+                    description
+                    ?? "Payment failed. Please retry."
+                );
+
+                paymentButton.disabled = false;
+
+                paymentButton.textContent =
+                    "Retry Payment";
+            }
+        );
+
+        checkout.open();
+    }
+    
+    
+    async function pollBookingStatus(
+            bookingId) {
+
+        const token =
+            localStorage.getItem("jwtToken")
+            ?? localStorage.getItem("token");
+
+        const maximumAttempts = 30;
+        const delayMilliseconds = 2000;
+
+        for (
+            let attempt = 1;
+            attempt <= maximumAttempts;
+            attempt++
+        ) {
+            await delay(delayMilliseconds);
+
+            try {
+                const response = await fetch(
+                    `/api/bookings/${bookingId}`,
+                    {
+                        method: "GET",
+
+                        headers: {
+                            "Authorization":
+                                `Bearer ${token}`,
+
+                            "Accept":
+                                "application/json"
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    continue;
+                }
+
+                const booking =
+                    await response.json();
+
+                if (booking.status === "CONFIRMED") {
+
+                    showSuccess(
+                        "Payment verified. " +
+                        "Your booking is confirmed."
+                    );
+
+                    paymentButton.disabled = true;
+
+                    paymentButton.textContent =
+                        "Booking Confirmed";
+
+                    sessionStorage.removeItem(
+                        `booking-idempotency-${slotId}`
+                    );
+
+                    return;
+                }
+
+                if (
+                    booking.status
+                        === "PAYMENT_FAILED"
+                    || booking.status
+                        === "EXPIRED"
+                    || booking.status
+                        === "CANCELLED"
+                ) {
+                    showError(
+                        `Booking status: ${booking.status}`
+                    );
+
+                    paymentButton.disabled = true;
+
+                    paymentButton.textContent =
+                        "Payment Not Completed";
+
+                    return;
+                }
+
+            } catch (error) {
+                console.error(
+                    "Booking status check failed:",
+                    error
+                );
+            }
+        }
+
+        showSuccess(
+            "Payment verification is taking longer than expected. " +
+            "Check the booking status shortly."
+        );
+    }
+    
+    
+    function delay(milliseconds) {
+        return new Promise(
+            resolve =>
+                window.setTimeout(
+                    resolve,
+                    milliseconds
+                )
+        );
+    }
+    
+    function startCountdown(holdExpiresAt) {
+        const expiry =
+            new Date(holdExpiresAt).getTime();
+
+        if (Number.isNaN(expiry)) {
+            return;
+        }
+
+        countdown.style.display = "block";
+
+        const interval = window.setInterval(
+            () => {
+                const remaining =
+                    expiry - Date.now();
+
+                if (remaining <= 0) {
+                    clearInterval(interval);
+
+                    countdown.textContent =
+                        "Booking hold expired.";
+
+                    return;
+                }
+
+                const totalSeconds =
+                    Math.floor(remaining / 1000);
+
+                const minutes =
+                    Math.floor(totalSeconds / 60);
+
+                const seconds =
+                    totalSeconds % 60;
+
+                countdown.textContent =
+                    `Complete payment within ` +
+                    `${String(minutes).padStart(2, "0")}:` +
+                    `${String(seconds).padStart(2, "0")}`;
+            },
+            1000
+        );
+    }
+
+    function showSuccess(text) {
+        message.className = "success";
+        message.textContent = text;
+    }
+
+    function showError(text) {
+        message.className = "error";
+        message.textContent = text;
+    }
+})();
+</script>
+
+</body>
+</html>

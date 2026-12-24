@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<configuration>
+
+    <property
+        name="SERVICE_NAME"
+        value="auth-service"/>
+
+    <property
+        name="LOG_DIRECTORY"
+        value="logs"/>
+
+    <property
+        name="LOG_FILE"
+        value="${LOG_DIRECTORY}/${SERVICE_NAME}.log"/>
+
+    <property
+        name="LOG_PATTERN"
+        value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId:-NO-CORRELATION-ID}] %-5level ${SERVICE_NAME} %logger{40} - %msg%n"/>
+
+    <appender
+        name="CONSOLE"
+        class="ch.qos.logback.core.ConsoleAppender">
+
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+
+    </appender>
+
+    <appender
+        name="ROLLING_FILE"
+        class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <file>${LOG_FILE}</file>
+
+        <rollingPolicy
+            class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+
+            <fileNamePattern>
+                ${LOG_DIRECTORY}/archive/auth-service-%d{yyyy-MM-dd}.%i.log.gz
+            </fileNamePattern>
+
+            <maxFileSize>10MB</maxFileSize>
+
+            <maxHistory>30</maxHistory>
+
+            <totalSizeCap>1GB</totalSizeCap>
+
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+
+    </appender>
+
+    <logger
+        name="org.springframework.security"
+        level="INFO"/>
+
+    <logger
+        name="org.hibernate.SQL"
+        level="WARN"/>
+
+    <logger
+        name="org.hibernate.orm.jdbc.bind"
+        level="OFF"/>
+
+    <logger
+        name="com.turf_management.auth_service"
+        level="INFO"/>
+
+    <root level="INFO">
+
+        <appender-ref ref="CONSOLE"/>
+
+        <appender-ref ref="ROLLING_FILE"/>
+
+    </root>
+
+</configuration>

@@ -1,0 +1,34 @@
+# Eclipse / STS workspace
+.metadata/
+.recommenders/
+
+# Eclipse project settings
+.classpath
+.project
+.settings/
+
+# IntelliJ
+.idea/
+*.iml
+
+# Maven
+target/
+
+# Gradle
+.gradle/
+build/
+
+# Java
+*.class
+
+# Logs
+*.log
+
+# Sensitive files
+.env
+application-local.properties
+
+**/bin/
+**/logs/
+.env
+.env.*
